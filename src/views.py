@@ -3,7 +3,12 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
-from src.utils import get_currency_rates, get_greeting, get_stock_prices, get_user_settings
+from src.utils import (
+    get_currency_rates,
+    get_greeting,
+    get_stock_prices,
+    get_user_settings,
+)
 
 
 def get_main_page_data(df: pd.DataFrame, date_str: str) -> str:
@@ -20,16 +25,23 @@ def get_main_page_data(df: pd.DataFrame, date_str: str) -> str:
     try:
         input_date = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
     except ValueError:
-        return json.dumps({"error": "Неверный формат даты. Используйте YYYY-MM-DD HH:MM:SS"}, ensure_ascii=False)
+        return json.dumps(
+            {"error": "Неверный формат даты. Используйте YYYY-MM-DD HH:MM:SS"},
+            ensure_ascii=False,
+        )
 
     # Загрузка настроек
     user_settings = get_user_settings("user_settings.json")
 
     if df.empty:
-        return json.dumps({"error": "Не удалось прочитать данные по транзакциям"}, ensure_ascii=False)
+        return json.dumps(
+            {"error": "Не удалось прочитать данные по транзакциям"}, ensure_ascii=False
+        )
 
     # Фильтрация данных по дате (с начала месяца до указанной даты)
-    start_of_month = input_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    start_of_month = input_date.replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0
+    )
     mask = (df["Дата операции"] >= start_of_month) & (df["Дата операции"] <= input_date)
     df_filtered = df[mask].copy()
 
@@ -102,17 +114,24 @@ def get_events_page_data(df: pd.DataFrame, date_str: str, period: str = "M") -> 
     try:
         end_date = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
     except ValueError:
-        return json.dumps({"error": "Неверный формат даты. Используйте YYYY-MM-DD HH:MM:SS"}, ensure_ascii=False)
+        return json.dumps(
+            {"error": "Неверный формат даты. Используйте YYYY-MM-DD HH:MM:SS"},
+            ensure_ascii=False,
+        )
 
     if df.empty:
-        return json.dumps({"error": "Не удалось прочитать данные по транзакциям"}, ensure_ascii=False)
+        return json.dumps(
+            {"error": "Не удалось прочитать данные по транзакциям"}, ensure_ascii=False
+        )
 
     # Логика определения начальной даты в зависимости от периода
     if period == "W":
         start_date = end_date - timedelta(days=end_date.weekday())
         start_date = start_date.replace(hour=0, minute=0, second=0, microsecond=0)
     elif period == "Y":
-        start_date = end_date.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        start_date = end_date.replace(
+            month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+        )
     elif period == "ALL":
         start_date = df["Дата операции"].min()
     else:  # "M"
@@ -127,18 +146,29 @@ def get_events_page_data(df: pd.DataFrame, date_str: str, period: str = "M") -> 
 
     # Раздел "Переводы и наличные"
     transfer_cash_categories = ["Наличные", "Переводы"]
-    transfers_cash_df = expenses_df[expenses_df["Категория"].isin(transfer_cash_categories)]
+    transfers_cash_df = expenses_df[
+        expenses_df["Категория"].isin(transfer_cash_categories)
+    ]
     transfers_and_cash_grouped = (
-        transfers_cash_df.groupby("Категория")["Сумма платежа"].sum().abs().round().astype(int).reset_index()
+        transfers_cash_df.groupby("Категория")["Сумма платежа"]
+        .sum()
+        .abs()
+        .round()
+        .astype(int)
+        .reset_index()
     )
     transfers_and_cash_list = sorted(
-        transfers_and_cash_grouped.rename(columns={"Сумма платежа": "amount"}).to_dict("records"),
+        transfers_and_cash_grouped.rename(columns={"Сумма платежа": "amount"}).to_dict(
+            "records"
+        ),
         key=lambda x: x["amount"],
         reverse=True,
     )
 
     # Раздел "Основные" расходы
-    main_expenses_df = expenses_df[~expenses_df["Категория"].isin(transfer_cash_categories)]
+    main_expenses_df = expenses_df[
+        ~expenses_df["Категория"].isin(transfer_cash_categories)
+    ]
     main_expenses_grouped = (
         main_expenses_df.groupby("Категория")["Сумма платежа"]
         .sum()
@@ -155,9 +185,14 @@ def get_events_page_data(df: pd.DataFrame, date_str: str, period: str = "M") -> 
         for category, amount in top_7.items():
             main_expenses_list.append({"category": category, "amount": int(amount)})
         if other_sum > 0:
-            main_expenses_list.append({"category": "Остальное", "amount": int(other_sum)})
+            main_expenses_list.append(
+                {"category": "Остальное", "amount": int(other_sum)}
+            )
     else:
-        main_expenses_list = [{"category": cat, "amount": int(amt)} for cat, amt in main_expenses_grouped.items()]
+        main_expenses_list = [
+            {"category": cat, "amount": int(amt)}
+            for cat, amt in main_expenses_grouped.items()
+        ]
 
     expenses_structure = {
         "total_amount": total_expenses,
@@ -169,9 +204,15 @@ def get_events_page_data(df: pd.DataFrame, date_str: str, period: str = "M") -> 
     income_df = df_filtered[df_filtered["Сумма платежа"] > 0].copy()
     total_income = int(round(income_df["Сумма платежа"].sum()))
     income_grouped = (
-        income_df.groupby("Категория")["Сумма платежа"].sum().round().astype(int).sort_values(ascending=False)
+        income_df.groupby("Категория")["Сумма платежа"]
+        .sum()
+        .round()
+        .astype(int)
+        .sort_values(ascending=False)
     )
-    income_list = [{"category": cat, "amount": int(amt)} for cat, amt in income_grouped.items()]
+    income_list = [
+        {"category": cat, "amount": int(amt)} for cat, amt in income_grouped.items()
+    ]
 
     income_structure = {
         "total_amount": total_income,

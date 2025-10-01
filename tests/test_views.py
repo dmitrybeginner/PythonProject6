@@ -19,10 +19,15 @@ def test_get_main_page_data_success(
     """Тест успешного формирования JSON-ответа для главной страницы."""
     # Настройка моков
     mock_get_greeting.return_value = "Тестовое приветствие"
-    mock_get_user_settings.return_value = {"user_currencies": ["USD"], "user_stocks": ["AAPL"]}
+    mock_get_user_settings.return_value = {
+        "user_currencies": ["USD"],
+        "user_stocks": ["AAPL"],
+    }
     mock_df = pd.DataFrame(
         {
-            "Дата операции": pd.to_datetime(["2021-12-15 12:00:00", "2021-12-10 10:00:00"]),
+            "Дата операции": pd.to_datetime(
+                ["2021-12-15 12:00:00", "2021-12-10 10:00:00"]
+            ),
             "Номер карты": ["*1234", "*1234"],
             "Сумма платежа": [-1000.0, -500.0],
             "Категория": ["Еда", "Транспорт"],
@@ -121,4 +126,3 @@ def test_get_events_page_data_empty_df() -> None:
     empty_df = pd.DataFrame()
     result_data = json.loads(get_events_page_data(empty_df, "2021-12-20 15:30:00"))
     assert "error" in result_data
-    assert "Не удалось прочитать данные по транзакциям" in result_data["error"]

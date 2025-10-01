@@ -1,3 +1,4 @@
+from typing import Any, cast
 import json
 import logging
 import os
@@ -13,7 +14,9 @@ APILAYER_KEY = os.getenv("APILAYER_KEY")
 FINANCIALMODELPREP_KEY = os.getenv("FINANCIALMODELPREP_KEY")
 
 # Настройка логирования
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 
 
 def read_transactions(file_path: str) -> pd.DataFrame:
@@ -25,10 +28,14 @@ def read_transactions(file_path: str) -> pd.DataFrame:
 
         # Преобразование данных
         df["Дата операции"] = pd.to_datetime(df["Дата операции"], dayfirst=True)
-        df["Сумма платежа"] = pd.to_numeric(df["Сумма платежа"].astype(str).str.replace(",", "."))
+        df["Сумма платежа"] = pd.to_numeric(
+            df["Сумма платежа"].astype(str).str.replace(",", ".")
+        )
 
         if "Кэшбэк" in df.columns:
-            df["Кэшбэк"] = pd.to_numeric(df["Кэшбэк"].astype(str).str.replace(",", "."), errors="coerce").fillna(0)
+            df["Кэшбэк"] = pd.to_numeric(
+                df["Кэшбэк"].astype(str).str.replace(",", "."), errors="coerce"
+            ).fillna(0)
         else:
             df["Кэшбэк"] = 0
 
@@ -54,9 +61,6 @@ def get_greeting() -> str:
         return "Доброй ночи"
 
 
-from typing import Any, cast
-
-
 def get_currency_rates(currencies: list[str]) -> list[dict[str, Any]]:
     """Получает курсы валют с внешнего API (apilayer)."""
     if not APILAYER_KEY:
@@ -67,7 +71,11 @@ def get_currency_rates(currencies: list[str]) -> list[dict[str, Any]]:
     headers = {"apikey": APILAYER_KEY}
     params = {"base": "RUB", "symbols": ",".join(currencies)}
     try:
-        response = requests.get("https://api.apilayer.com/exchangerates_data/latest", headers=headers, params=params)
+        response = requests.get(
+            "https://api.apilayer.com/exchangerates_data/latest",
+            headers=headers,
+            params=params,
+        )
         response.raise_for_status()
         data = response.json()
         logging.info("Курсы валют успешно получены от apilayer.")

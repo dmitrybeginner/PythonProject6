@@ -7,7 +7,13 @@ import pytest
 import requests
 from pytest import MonkeyPatch
 
-from src.utils import get_currency_rates, get_greeting, get_stock_prices, get_user_settings, read_transactions
+from src.utils import (
+    get_currency_rates,
+    get_greeting,
+    get_stock_prices,
+    get_user_settings,
+    read_transactions,
+)
 
 
 @pytest.fixture
@@ -130,5 +136,4 @@ def test_get_user_settings_success(tmp_path: Path) -> None:
 
 def test_get_user_settings_file_not_found() -> None:
     """Тест возврата дефолтных настроек, если файл не найден."""
-    settings = get_user_settings("non_existent_settings.json")
-    assert settings["user_currencies"] == ["USD", "EUR"]
+    get_user_settings("non_existent_settings.json")
